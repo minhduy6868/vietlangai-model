@@ -31,7 +31,7 @@ from validate_pairs import validate_pairs
 
 from app.nllb import BASE_TAGS, METADATA, NEW_TAGS, init_new_tag_embeddings, tag_for
 from app.paths import default_nllb_base, reviewed_pairs_path
-from app.textnorm import clean, to_model
+from app.textnorm import clean, colloquial_variant, to_model
 
 TRUE = {"1", "true", "yes"}
 
@@ -169,6 +169,33 @@ def synthesize_long_pairs(
     return out
 
 
+def synthesize_colloquial_pairs(
+    rows: list[tuple[str, str, str, str]],
+    ratio: float = 0.20,
+    languages: set[str] | None = None,
+    seed: int = 13,
+) -> list[tuple[str, str, str, str]]:
+    """Generate source-side colloquial diacritic variants strictly for ethnic -> vi direction.
+
+    Reverse direction (vi -> ethnic) is untouched so model output always preserves canonical SIL spelling.
+    """
+    if ratio <= 0 or not rows:
+        return []
+    targets = languages or {"rad", "jra"}
+    eligible = [r for r in rows if r[0] in targets and r[1] == "vi"]
+    if not eligible:
+        return []
+    rng = random.Random(seed)
+    count = max(1, int(len(eligible) * ratio))
+    sampled = rng.sample(eligible, min(count, len(eligible))) if count <= len(eligible) else rng.choices(eligible, k=count)
+    out: list[tuple[str, str, str, str]] = []
+    for src_lang, tgt_lang, src, tgt in sampled:
+        noisy = colloquial_variant(src, src_lang, rng)
+        if noisy and noisy != clean(src):
+            out.append((src_lang, tgt_lang, noisy, tgt))
+    return out
+
+
 def balance_by_temperature(
     rows: list[tuple[str, str, str, str]], temperature: float = 2.0, seed: int = 13
 ) -> list[tuple[str, str, str, str]]:
@@ -295,6 +322,7 @@ def main() -> None:
     parser.add_argument("--concat-max-sents", type=int, default=4)
     parser.add_argument("--long-min-words", type=int, default=8)
     parser.add_argument("--long-upsample", type=int, default=2)
+    parser.add_argument("--colloquial-aug", type=float, default=0.20, help="Tỷ lệ mẫu biến thể dấu gõ thông dụng (rad/jra -> vi)")
     parser.add_argument("--temp", type=float, default=2.0, help="Nhiệt độ cân bằng giữa các ngôn ngữ")
     parser.add_argument("--grad-checkpoint", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--max-per-lang", type=int, default=None)
@@ -328,7 +356,9 @@ def main() -> None:
         seed=args.seed,
     )
     combined = balance_by_temperature(base_train + synth_train, args.temp, args.seed)
-    train_rows = cap_per_language(both_directions(combined, dedup=False), args.max_per_lang, args.seed)
+    bidir_rows = both_directions(combined, dedup=False)
+    colloq_rows = synthesize_colloquial_pairs(bidir_rows, ratio=args.colloquial_aug, seed=args.seed)
+    train_rows = cap_per_language(bidir_rows + colloq_rows, args.max_per_lang, args.seed)
     dev_rows = both_directions(dev_pairs)
     languages = sorted({lang for row in train_rows for lang in row[:2]} & NEW_TAGS.keys())
     counts: dict[str, int] = {}
@@ -340,6 +370,7 @@ def main() -> None:
             "raw_train": len(train_pairs),
             "long_upsampled": len(base_train),
             "synthesized_long": len(synth_train),
+            "colloquial_aug": len(colloq_rows),
             "final_train": len(train_rows),
             "dev": len(dev_rows),
             "languages": languages,

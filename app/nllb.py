@@ -77,16 +77,18 @@ def init_new_tag_embeddings(model, tokenizer) -> list[int]:
 
 
 def split_sentences(text: str) -> list[str]:
-    """Translate sentence by sentence so long input is not cut at MAX_TOKENS.
+    """Translate line by line and sentence by sentence so titles without periods stay separate.
 
     A sentence longer than MAX_CHARS is split again at commas and semicolons.
     """
     parts = []
-    for sentence in _SENTENCE_END.split(text.strip()):
-        if len(sentence) > MAX_CHARS:
-            parts.extend(_CLAUSE_END.split(sentence))
-        else:
-            parts.append(sentence)
+    lines = [line.strip() for line in text.splitlines() if line.strip()] or [text.strip()]
+    for line in lines:
+        for sentence in _SENTENCE_END.split(line):
+            if len(sentence) > MAX_CHARS:
+                parts.extend(_CLAUSE_END.split(sentence))
+            else:
+                parts.append(sentence)
     return [part for part in parts if part] or [text]
 
 
@@ -168,17 +170,23 @@ class NllbEngine:
 
     def translate(self, text: str, source: str, target: str) -> str:
         paragraphs = [p for p in _PARA_BREAK.split(text.strip()) if p.strip()] or [text]
-        para_chunks = [group_sentences(split_sentences(p)) for p in paragraphs]
-        flat = [chunk for chunks in para_chunks for chunk in chunks]
+        para_line_chunks = [
+            [group_sentences(split_sentences(line)) for line in ([ln.strip() for ln in p.splitlines() if ln.strip()] or [p])]
+            for p in paragraphs
+        ]
+        flat = [chunk for lines in para_line_chunks for chunks in lines for chunk in chunks]
         if not flat:
             return ""
         translated = self.translate_batch(flat, source, target)
         out_paras = []
         idx = 0
-        for chunks in para_chunks:
-            count = len(chunks)
-            out_paras.append(" ".join(translated[idx : idx + count]))
-            idx += count
+        for lines in para_line_chunks:
+            out_lines = []
+            for chunks in lines:
+                count = len(chunks)
+                out_lines.append(" ".join(translated[idx : idx + count]))
+                idx += count
+            out_paras.append("\n".join(out_lines))
         return "\n\n".join(out_paras)
 
     def translate_batch(self, texts: list[str], source: str, target: str) -> list[str]:

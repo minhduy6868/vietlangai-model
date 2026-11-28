@@ -225,6 +225,11 @@ def test_split_sentences():
 
     assert split_sentences("Tôi đi. Bạn ở! Ừ?") == ["Tôi đi.", "Bạn ở!", "Ừ?"]
     assert split_sentences("không dấu chấm") == ["không dấu chấm"]
+    assert split_sentences("MĂ BRÚA M’AK ÊĐI\nJúm dar drei. Câu hai.") == [
+        "MĂ BRÚA M’AK ÊĐI",
+        "Júm dar drei.",
+        "Câu hai.",
+    ]
     long = ", ".join(["một vế câu dài"] * 40)
     assert len(split_sentences(long)) == 40
 

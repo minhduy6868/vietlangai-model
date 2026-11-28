@@ -271,3 +271,22 @@ def test_glossary_matches_trailing_punctuation_and_asr_pretrained(monkeypatch, t
         assert isinstance(exc_info.value.__cause__, CheckpointNotVerified)
     finally:
         asr_engine.cache_clear()
+
+
+def test_colloquial_augmentation_targets_ethnic_to_vi_only():
+    import random
+
+    from app.textnorm import colloquial_variant
+    from training.finetune_nllb import synthesize_colloquial_pairs
+
+    noisy = colloquial_variant("Jŭm dar drei djăp mta mnơ̆ng ƀuôn sang.", "rad", random.Random(5))
+    assert "ơ̆" not in noisy and noisy != ""
+    rows = [
+        ("rad", "vi", "Jŭm dar drei djăp mta mnơ̆ng.", "Quanh ta có nhiều thứ."),
+        ("vi", "rad", "Quanh ta có nhiều thứ.", "Jŭm dar drei djăp mta mnơ̆ng."),
+        ("tyz", "vi", "Pây tàng nẩư?", "Đi đường nào?"),
+    ]
+    aug = synthesize_colloquial_pairs(rows, ratio=1.0, seed=5)
+    assert len(aug) == 1
+    assert aug[0][0] == "rad" and aug[0][1] == "vi"
+    assert aug[0][3] == "Quanh ta có nhiều thứ."

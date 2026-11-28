@@ -41,6 +41,11 @@ SMOKE_SAMPLES = [
         "jra",
         "Chúng tôi cùng nhau giữ gìn tiếng nói và văn hóa của buôn làng.",
     ),
+    (
+        "rad",
+        "vi",
+        "MĂ BRÚA M’AK ÊĐI\nJúm dar drei djăp mta mnớng mâo bruă s’aí.",
+    ),
 ]
 
 
@@ -118,8 +123,9 @@ def main() -> None:
     parser.add_argument("--max-length", type=int, default=192)
     parser.add_argument("--label-smoothing", type=float, default=0.1)
     parser.add_argument("--rank", type=int, default=64)
-    parser.add_argument("--concat-ratio", type=float, default=0.25)
-    parser.add_argument("--long-upsample", type=int, default=1)
+    parser.add_argument("--concat-ratio", type=float, default=0.35)
+    parser.add_argument("--long-upsample", type=int, default=2)
+    parser.add_argument("--colloquial-aug", type=float, default=0.20)
     parser.add_argument("--temp", type=float, default=2.0)
     parser.add_argument("--save-steps", type=int, default=150)
     parser.add_argument("--logging-steps", type=int, default=25)
@@ -145,6 +151,7 @@ def main() -> None:
         "--rank", str(args.rank),
         "--concat-ratio", str(args.concat_ratio),
         "--long-upsample", str(args.long_upsample),
+        "--colloquial-aug", str(args.colloquial_aug),
         "--temp", str(args.temp),
         "--save-steps", str(args.save_steps),
         "--logging-steps", str(args.logging_steps),
