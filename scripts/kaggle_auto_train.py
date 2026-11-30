@@ -25,6 +25,7 @@ from app.checkpoints import METADATA, read_metadata
 from app.translate import _adapter_ready
 
 NOTEBOOK = ROOT / "notebooks" / "kaggle" / "train_nllb_ethnic.ipynb"
+TPU_NOTEBOOK = ROOT / "notebooks" / "kaggle" / "train_nllb_tpu.ipynb"
 TEMPLATE_META = ROOT / "notebooks" / "kaggle" / "train-kernel-metadata.json"
 DEFAULT_OUTPUT_DIR = ROOT / "models" / "nllb-ethnic"
 DEFAULT_REPORT_PATH = (
@@ -108,16 +109,21 @@ def require_kaggle_cli() -> str:
 
 
 def build_staging(staging_dir: Path, kernel_id: str, gpu: str) -> Path:
-    if not NOTEBOOK.is_file():
-        raise FileNotFoundError(f"Thiếu notebook: {NOTEBOOK}")
+    notebook = TPU_NOTEBOOK if gpu == "TpuV5E8" else NOTEBOOK
+    if not notebook.is_file():
+        raise FileNotFoundError(f"Thiếu notebook: {notebook}")
     if not TEMPLATE_META.is_file():
         raise FileNotFoundError(f"Thiếu metadata mẫu: {TEMPLATE_META}")
 
     staging_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(NOTEBOOK, staging_dir / NOTEBOOK.name)
+    shutil.copy2(notebook, staging_dir / notebook.name)
     meta = json.loads(TEMPLATE_META.read_text(encoding="utf-8"))
     meta["id"] = kernel_id
     meta["title"] = kernel_id.split("/", 1)[-1]
+    meta["code_file"] = notebook.name
+    if gpu == "TpuV5E8":
+        meta["enable_gpu"] = False
+        meta["enable_tpu"] = True
     if not gpu or gpu == "auto":
         meta.pop("machine_shape", None)
     else:
@@ -228,7 +234,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Tự động train NLLB Việt <-> Dân tộc trên Kaggle GPU")
     parser.add_argument("--username", help="Kaggle username (mặc định đọc từ kaggle.json)")
     parser.add_argument("--slug", default="ngonsacviet-nllb-t4")
-    parser.add_argument("--gpu", default="NvidiaTeslaT4", choices=["NvidiaTeslaT4", "auto", "NvidiaTeslaP100"])
+    parser.add_argument("--gpu", default="NvidiaTeslaT4", choices=["NvidiaTeslaT4", "TpuV5E8", "auto", "NvidiaTeslaP100"])
     parser.add_argument("--poll-seconds", type=int, default=60)
     parser.add_argument("--push-only", action="store_true", help="Chỉ đẩy notebook lên Kaggle, không chờ")
     parser.add_argument("--wait-only", action="store_true", help="Chỉ chờ kernel đang chạy và tải về")

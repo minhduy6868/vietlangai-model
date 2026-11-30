@@ -282,6 +282,25 @@ def test_forward_cache_and_cap_dev_rows():
     assert sum(r[0] == "rad" for r in capped) == 3
 
 
+def test_tpu_static_collate_exact_shape():
+    from training.finetune_nllb_tpu import static_collate
+
+    batch = static_collate(
+        [
+            {"input_ids": [1, 2, 3], "attention_mask": [1, 1, 1], "labels": [4, 5, 2]},
+            {"input_ids": [6, 7], "attention_mask": [1, 1], "labels": [8, 2]},
+        ],
+        pad_id=1,
+        start_id=2,
+        max_length=8,
+    )
+    assert tuple(batch["input_ids"].shape) == (2, 8)
+    assert tuple(batch["attention_mask"].shape) == (2, 8)
+    assert tuple(batch["labels"].shape) == (2, 8)
+    assert tuple(batch["decoder_input_ids"].shape) == (2, 8)
+    assert batch["decoder_input_ids"][0].tolist()[:4] == [2, 4, 5, 2]
+
+
 def test_split_sentences():
     from app.nllb import split_sentences
 
