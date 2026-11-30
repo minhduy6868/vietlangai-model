@@ -42,13 +42,22 @@ def is_han_script(char: str) -> bool:
     return "\u4E00" <= char <= "\u9FFF"
 
 
+def is_thai_script(char: str) -> bool:
+    return "\u0E00" <= char <= "\u0E7F"
+
+
+def is_myanmar_script(char: str) -> bool:
+    return "\u1000" <= char <= "\u109F"
+
+
 def detect_language(text: str) -> dict:
     """Guess the language of a short text.
 
-    Non-Latin scripts (Cham, Khmer, Lao, Han) are decided from character ranges.
-    When models/langid.json exists, a character n-gram model separates trained
-    Latin-script languages above MIN_CONFIDENCE. Otherwise the lexicon rule
-    answers vi/en and refuses to guess ethnic Latin text.
+    Non-Latin scripts (Cham, Khmer, Lao, Thai, Myanmar/Shan, Han) are decided
+    from character ranges. When models/langid.json exists, a character n-gram
+    model separates trained Latin-script languages above MIN_CONFIDENCE.
+    Otherwise the lexicon rule answers vi/en and refuses to guess ethnic Latin
+    text.
     """
     if any(is_cham_script(char) for char in text):
         return {"language": "cjm", "confidence": 0.99, "method": "script"}
@@ -56,6 +65,10 @@ def detect_language(text: str) -> dict:
         return {"language": "khm", "confidence": 0.99, "method": "script"}
     if any(is_lao_script(char) for char in text):
         return {"language": "lao", "confidence": 0.99, "method": "script"}
+    if any(is_thai_script(char) for char in text):
+        return {"language": "tha", "confidence": 0.99, "method": "script"}
+    if any(is_myanmar_script(char) for char in text):
+        return {"language": "shn", "confidence": 0.99, "method": "script"}
     if any(is_han_script(char) for char in text):
         return {"language": "zho", "confidence": 0.99, "method": "script"}
     tokens = [token.casefold() for token in _TOKEN.findall(text)]

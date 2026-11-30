@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_catalog_contains_the_five_languages():
     from app.catalog import ethnic_codes
 
-    assert ethnic_codes() == ["tyz", "rad", "cjm", "hmn", "jra", "bdq", "mtq", "khm", "zho", "lao"]
+    assert ethnic_codes() == ["tyz", "rad", "cjm", "hmn", "jra", "bdq", "mtq", "khm", "zho", "lao", "tha", "yue", "shn"]
 
 
 def test_direct_glossary_translation():
@@ -65,6 +65,8 @@ def test_detect_cham_script_vietnamese_and_unknown_latin(no_langid):
     assert detect_language("ꨀꨁ")["language"] == "cjm"
     assert detect_language("សួស្តី")["language"] == "khm"
     assert detect_language("ສະບາຍດີ")["language"] == "lao"
+    assert detect_language("สวัสดี")["language"] == "tha"
+    assert detect_language("မႂ်ႇသုင်")["language"] == "shn"
     assert detect_language("你好")["language"] == "zho"
     assert detect_language("Xin chào các bạn")["language"] == "vi"
     assert detect_language("Hello")["language"] == "en"
@@ -136,6 +138,12 @@ def test_nllb_engine_offers_only_trained_languages(tmp_path: Path):
         ("zho", "vi"),
         ("vi", "lao"),
         ("lao", "vi"),
+        ("vi", "tha"),
+        ("tha", "vi"),
+        ("vi", "yue"),
+        ("yue", "vi"),
+        ("vi", "shn"),
+        ("shn", "vi"),
     }
     (tmp_path / METADATA).write_text('{"languages": ["tyz"]}', encoding="utf-8")
     assert NllbEngine("unused-base", str(tmp_path)).pairs() == base
@@ -218,6 +226,27 @@ def test_reimport_keeps_reviewer_edits(tmp_path: Path):
         writer.writerow({column: "" for column in COLUMNS} | {"source_dataset": "a/b", "clip_id": "7", "verified": "true"})
     assert read_previous(manifest)[("a/b", "7")]["verified"] == "true"
     assert read_previous(tmp_path / "missing.csv") == {}
+
+
+def test_import_public_dict_clean_and_dedup_leak():
+    from training.import_public import dedup_and_filter_leaks, keep
+
+    assert not keep("abc", "=sakaray", dict_clean=True)
+    assert not keep("abc", "123", dict_clean=True)
+    assert not keep("a", "b", dict_clean=True)
+    assert keep("lasei", "cơm", dict_clean=True)
+
+    rows = [
+        {"source_lang": "mtq", "source": "Word A", "target": "Nghĩa A", "split": "train"},
+        {"source_lang": "mtq", "source": "word a", "target": "nghĩa a", "split": "test"},
+        {"source_lang": "mtq", "source": "word b", "target": "nghĩa a", "split": "train"},
+        {"source_lang": "mtq", "source": "word c", "target": "nghĩa c", "split": "train"},
+    ]
+    cleaned = dedup_and_filter_leaks(rows)
+    assert [(r["split"], r["source"]) for r in cleaned] == [
+        ("test", "word a"),
+        ("train", "word c"),
+    ]
 
 
 def test_split_sentences():

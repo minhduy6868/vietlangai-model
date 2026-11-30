@@ -42,6 +42,11 @@ SMOKE_SAMPLES = [
         "Chúng tôi cùng nhau giữ gìn tiếng nói và văn hóa của buôn làng.",
     ),
     (
+        "vi",
+        "cjm",
+        "Hôm nay trời mát mẻ, bà con cùng nhau ra đồng.",
+    ),
+    (
         "rad",
         "vi",
         "MĂ BRÚA M’AK ÊĐI\nJúm dar drei djăp mta mnớng mâo bruă s’aí.",

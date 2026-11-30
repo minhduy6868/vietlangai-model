@@ -41,7 +41,7 @@
       "evaluation_tier": 1,
       "nllb_code": null,
       "orthography": "Akhar Thrah; bản Latin dùng trong học liệu",
-      "mt_status": "scarce_bitext",
+      "mt_status": "public_bitext",
       "asr_status": "collect",
       "ocr_status": "cham_script"
     },
@@ -151,6 +151,51 @@
       "ocr_status": "lao_script"
     },
     {
+      "code": "tha",
+      "iso639_3": "tha",
+      "name_vi": "Tiếng Thái",
+      "name_en": "Thai",
+      "script": "Thai",
+      "family": "Tai-Kadai",
+      "role": "ethnic",
+      "evaluation_tier": 1,
+      "nllb_code": "tha_Thai",
+      "orthography": "Chữ Thái (Thai)",
+      "mt_status": "high_resource",
+      "asr_status": "whisper",
+      "ocr_status": "thai_script"
+    },
+    {
+      "code": "yue",
+      "iso639_3": "yue",
+      "name_vi": "Tiếng Quảng Đông",
+      "name_en": "Cantonese (Yue)",
+      "script": "Hant",
+      "family": "Sino-Tibetan, Sinitic",
+      "role": "ethnic",
+      "evaluation_tier": 1,
+      "nllb_code": "yue_Hant",
+      "orthography": "Chữ Hán phồn thể (Hant)",
+      "mt_status": "high_resource",
+      "asr_status": "whisper",
+      "ocr_status": "han_script"
+    },
+    {
+      "code": "shn",
+      "iso639_3": "shn",
+      "name_vi": "Tiếng Shan",
+      "name_en": "Shan (Southwestern Tai)",
+      "script": "Mymr",
+      "family": "Tai-Kadai",
+      "role": "ethnic",
+      "evaluation_tier": 2,
+      "nllb_code": "shn_Mymr",
+      "orthography": "Chữ Shan/Myanmar (Mymr)",
+      "mt_status": "high_resource",
+      "asr_status": "whisper",
+      "ocr_status": "myanmar_script"
+    },
+    {
       "code": "vi",
       "iso639_3": "vie",
       "name_vi": "Tiếng Việt",
@@ -209,8 +254,8 @@
       "name_en": "Cham people",
       "region_vi": "Ninh Thuận, Bình Thuận và một số cộng đồng khác ở Nam Trung Bộ",
       "region_en": "Ninh Thuan, Binh Thuan and other communities in south-central Vietnam",
-      "origin_vi": "Tiếng Chăm Đông (mã cjm) thuộc nhóm Chamic. Chữ Akhar Thrah là chữ truyền thống; học liệu song ngữ còn dùng dạng Latin. Dữ liệu câu song song công khai còn mỏng, nên mô hình giai đoạn một tận dụng chuyển giao từ Ê Đê và Jrai, rồi mới fine-tune khi corpus được rà soát.",
-      "origin_en": "Eastern Cham (cjm) is Chamic. Akhar Thrah is the traditional script; bilingual teaching materials also use a Latin transcription. Public sentence pairs are still scarce, so phase one transfers from Ede and Jarai before fine-tuning on a reviewed corpus."
+      "origin_vi": "Tiếng Chăm Đông (mã cjm) thuộc nhóm Chamic. Chữ Akhar Thrah là chữ truyền thống; học liệu song ngữ còn dùng dạng Latin. Hệ thống đã tích hợp hơn 45.000 mục từ Chăm–Việt đã làm sạch từ DiepLuu/cham-viet-dictionary để hỗ trợ đối chiếu và huấn luyện NLLB.",
+      "origin_en": "Eastern Cham (cjm) is Chamic. Akhar Thrah is the traditional script; bilingual teaching materials also use a Latin transcription. Over 45,000 verified Cham–Vietnamese entries from DiepLuu/cham-viet-dictionary support lookup and NLLB fine-tuning."
     },
     {
       "slug": "hmong",
@@ -281,6 +326,36 @@
       "region_en": "Dien Bien, Son La, Lai Chau, Thanh Hoa and northwestern border provinces",
       "origin_vi": "Người Lào thuộc nhóm dân tộc Việt Nam có chữ Lào (Laoo), họ Tai-Kadai gần gũi với tiếng Tày và Thái. Mã lao_Laoo có sẵn trong NLLB-200 giúp dịch trực tiếp Lào ↔ Việt.",
       "origin_en": "The Lao ethnic group in Vietnam uses Lao script (Laoo) in the Tai-Kadai family. Native lao_Laoo in NLLB-200 enables immediate bidirectional Lao ↔ Vietnamese translation."
+    },
+    {
+      "slug": "thai",
+      "language_code": "tha",
+      "name_vi": "Người Thái",
+      "name_en": "Thai (Tai) people",
+      "region_vi": "Sơn La, Điện Biên, Lai Châu, Yên Bái, Thanh Hóa, Nghệ An",
+      "region_en": "Son La, Dien Bien, Lai Chau, Yen Bai, Thanh Hoa, Nghe An",
+      "origin_vi": "Người Thái là cộng đồng đông dân thứ ba trong các dân tộc Việt Nam (hơn 1,8 triệu người), thuộc ngữ hệ Tai-Kadai. Hỗ trợ NLLB-200 gốc (tha_Thai) giúp dịch hai chiều Thái ↔ Việt chuẩn xác và tự nhiên.",
+      "origin_en": "The Thai (Tai) people are Vietnam's third largest ethnic group (over 1.8M speakers) in the Tai-Kadai family. Native NLLB-200 support (tha_Thai) enables accurate bidirectional Thai ↔ Vietnamese translation."
+    },
+    {
+      "slug": "quang-dong",
+      "language_code": "yue",
+      "name_vi": "Người Hoa (Quảng Đông)",
+      "name_en": "Hoa (Cantonese) people",
+      "region_vi": "TP. Hồ Chí Minh (Chợ Lớn), Đồng Nai, Bình Dương, Kiên Giang",
+      "region_en": "Ho Chi Minh City (Cho Lon), Dong Nai, Binh Duong, Kien Giang",
+      "origin_vi": "Phương ngữ Quảng Đông (Yue) dùng chữ Hán phồn thể (Hant) phổ biến trong sinh hoạt và thương mại tại cộng đồng người Hoa Nam Bộ. Mã yue_Hant trong NLLB-200 hỗ trợ dịch trực tiếp Quảng Đông ↔ Việt.",
+      "origin_en": "Cantonese (Yue) written in Traditional Chinese script (Hant) is widely spoken in Southern Hoa communities. Native yue_Hant in NLLB-200 provides direct Cantonese ↔ Vietnamese translation."
+    },
+    {
+      "slug": "shan",
+      "language_code": "shn",
+      "name_vi": "Người Thái Tây Nam (Shan)",
+      "name_en": "Shan (Southwestern Tai) people",
+      "region_vi": "Vùng biên giới Tây Bắc và cộng đồng Tai Tây Nam",
+      "region_en": "Northwestern borderlands and Southwestern Tai communities",
+      "origin_vi": "Tiếng Shan thuộc nhánh Thái Tây Nam (Tai-Kadai), dùng chữ Mymr gần gũi ngữ vựng với nhóm Tày–Thái–Lào. Mã shn_Mymr có sẵn trong NLLB-200 cho phép dịch trực tiếp Shan ↔ Việt.",
+      "origin_en": "Shan belongs to Southwestern Tai (Tai-Kadai), sharing core vocabulary with Tay, Thai and Lao. Native shn_Mymr in NLLB-200 enables direct Shan ↔ Vietnamese translation."
     }
   ],
   "heritage": [
@@ -363,6 +438,30 @@
       "title_en": "Lao script and Bun Pimay traditions",
       "body_vi": "Cộng đồng người Lào ở Tây Bắc duy trì chữ viết Lào (Laoo), múa lăm vông và tết té nước Bun Pimay. Hệ thống tự động nhận diện chữ Lào và dịch Lào ↔ Việt.",
       "body_en": "Lao communities in northwest Vietnam preserve Lao script, Lam Vong dance and Bun Pimay traditions, supported by automatic script detection and Lao ↔ Vietnamese translation."
+    },
+    {
+      "slug": "thai",
+      "kind": "article",
+      "title_vi": "Văn hóa xòe Thái và di sản chữ Thái",
+      "title_en": "Thai Xoe dance and Tai-Kadai heritage",
+      "body_vi": "Nghệ thuật Xòe Thái là Di sản văn hóa phi vật thể đại diện của nhân loại (UNESCO), gắn với múa sạp, khèn bè, hát khắp và thổ cẩm Mường Lò – Điện Biên.",
+      "body_en": "Xoe Thai dance is a UNESCO Intangible Cultural Heritage, rooted in bamboo dance, khene music, khap singing and Muong Lo brocade weaving."
+    },
+    {
+      "slug": "quang-dong",
+      "kind": "article",
+      "title_vi": "Phương ngữ Quảng Đông và chữ phồn thể Chợ Lớn",
+      "title_en": "Cantonese dialect and Traditional script in Cho Lon",
+      "body_vi": "Tiếng Quảng Đông cùng chữ Hán phồn thể gắn liền với hội quán, bảng hiệu cổ, ca kịch Quảng Đông và ẩm thực truyền thống của người Hoa Nam Bộ.",
+      "body_en": "Cantonese and Traditional Chinese script shape assembly halls, heritage signage, Cantonese opera and traditional cuisine of Hoa communities in southern Vietnam."
+    },
+    {
+      "slug": "shan",
+      "kind": "article",
+      "title_vi": "Nhánh Thái Tây Nam và cầu nối Tai-Kadai",
+      "title_en": "Southwestern Tai and the Tai-Kadai bridge",
+      "body_vi": "Tiếng Shan bổ sung mảnh ghép ngữ hệ Tai-Kadai bên cạnh Tày, Thái và Lào, giúp nghiên cứu đối chiếu từ vựng cổ và giao lưu vùng biên giới.",
+      "body_en": "Shan complements Tay, Thai and Lao within the Tai-Kadai family, supporting comparative vocabulary study and borderland cultural exchange."
     }
   ]
 }

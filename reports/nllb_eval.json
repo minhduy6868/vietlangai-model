@@ -1,0 +1,317 @@
+{
+  "checkpoint": "nllb-ethnic",
+  "metadata": {
+    "base_model": "facebook/nllb-200-distilled-600M",
+    "method": "lora-r64",
+    "languages": [
+      "rad",
+      "tyz"
+    ],
+    "directions": {
+      "rad->vi": 21992,
+      "vi->rad": 19059,
+      "tyz->vi": 21431,
+      "vi->tyz": 21431
+    },
+    "train_sources": [
+      "pairs.csv"
+    ],
+    "epochs": 3.0,
+    "max_length": 192,
+    "label_smoothing": 0.1,
+    "concat_ratio": 0.25,
+    "long_upsample": 1,
+    "dev_loss": 3.600785732269287,
+    "minutes": 395.3,
+    "evaluation": {
+      "rad->vi": {
+        "chrf": 41.96,
+        "copy_chrf": 8.51,
+        "long_chrf": 37.54,
+        "length_ratio": 0.968,
+        "repetition_rate": 0.007,
+        "sentences": 993
+      },
+      "tyz->vi": {
+        "chrf": 28.76,
+        "copy_chrf": 9.89,
+        "long_chrf": 31.63,
+        "length_ratio": 0.926,
+        "repetition_rate": 0.0,
+        "sentences": 2181
+      },
+      "vi->rad": {
+        "chrf": 46.82,
+        "copy_chrf": 8.24,
+        "long_chrf": 43.48,
+        "length_ratio": 0.958,
+        "repetition_rate": 0.003,
+        "sentences": 993
+      },
+      "vi->tyz": {
+        "chrf": 30.31,
+        "copy_chrf": 10.51,
+        "long_chrf": 27.8,
+        "length_ratio": 1.011,
+        "repetition_rate": 0.0,
+        "sentences": 2181
+      }
+    }
+  },
+  "split": "test",
+  "beams": 4,
+  "results": [
+    {
+      "direction": "rad->vi",
+      "label": "Ê Đê → Việt",
+      "sentences": 993,
+      "model": {
+        "chrf": 41.96,
+        "bleu": 25.38
+      },
+      "copy_baseline": {
+        "chrf": 8.51,
+        "bleu": 0.61
+      },
+      "by_length": {
+        "1-7w": {
+          "sentences": 476,
+          "chrf": 61.25,
+          "bleu": 65.6,
+          "copy_chrf": 6.59
+        },
+        "8-15w": {
+          "sentences": 168,
+          "chrf": 53.64,
+          "bleu": 37.96,
+          "copy_chrf": 8.82
+        },
+        "16+w": {
+          "sentences": 349,
+          "chrf": 37.54,
+          "bleu": 18.82,
+          "copy_chrf": 8.71
+        }
+      },
+      "length_ratio": 0.968,
+      "repetition_rate": 0.007,
+      "seconds": 208.6,
+      "samples": [
+        {
+          "source": "Lač jăk lu sonăk.",
+          "reference": "Cám ơn nhiều lắm.",
+          "output": "Nói tốt nhiều lắm."
+        },
+        {
+          "source": "Brei drei bi mguô̆p čiăng ƀơ̆ng boh taŏ jăk êdi Khua Yang Jesus bi mni.",
+          "reference": "Chúng ta phải đoàn kết để ăn những quả táo rất ngon mà Chúa Giê-xu ban phước.",
+          "output": "Chúng ta phải đoàn kết để ăn trái tốt nhất mà Chúa Giê-xu tôn vinh."
+        },
+        {
+          "source": "Bi kčĕ brei, ngă klei kpă.Ti yang hruê dơ̆ng brei êyui ih jing msĕ si êjai mlam;mdăp hĕ phung arăng suôt,đăm lhiăr ôh kơ pô đuĕ.",
+          "reference": "Chúng kêu cứu:\"Xin chỉ bảo, xin quyết định,Giữa ban trưa, xin phủ bóng che chúng tôi như ban đêm;Xin che giấu những người bị đuổi,Và đừng tố giác những kẻ trốn tránh!",
+          "output": "Hãy ban phước, hãy làm công chính.Trong ban đêm,Ngài hãy làm cho cơn thịnh nộ của con giống như ánh sáng;Ngài đừng để kẻ thù đứng yên,Ngươi đừng để người ta bị lừa bịp."
+        },
+        {
+          "source": "Y-Abimêlek mă lu biăp êmô, phung dĭng buăl êkei leh anăn phung dĭng buăl mniê, leh anăn brei digơ̆ kơ Y-Abraham, leh anăn bi wĭt mô̆ ñu H'Sara.",
+          "reference": "Vua A-bi-mê-léc đem chiên, bò, tôi trai tớ gái tặng Áp-ra-ham, và giao trả Sa-ra, vợ ông lại cho ông.",
+          "output": "A-bi-mê-léc lấy nhiều chiên bò, đầy tớ và đầy tớ gái, đem lại cho Áp-ra-ham và Sa-ra."
+        },
+        {
+          "source": "Ƀiădah arăng mđuĕ ba ñu leh,ñu nao jing mnă leh;phung anak điêt ñu arăng juă dlăr đơ điêtti kang jih jang êlan dơ̆ng;arăng mđăo čiăng mâo phung mnuih ñu mpŭ,leh anăn jih jang phung êkei prŏng ñu arăng kă leh hŏng klei săng đai.",
+          "reference": "Dù vậy, chính nó đã bị lưu đày,Và bị cầm tù;Con cái nó cũng đã bị nghiền nátNơi đầu đường xó chợ.Những người quyền quý bị đem ra bắt thăm,Các quan chức lớn đều bị mang xiềng.",
+          "output": "Nhưng nó sẽ bị bắt đi,Và biến thành đồ đạc;Các con cháu nó sẽ đi theo những con nhỏ trên khắp các con đường;Và nó sẽ đứng dậy để có những người tôn vinh nó,Tất cả những người lớn tuổi của nó đều bị lăng mạ."
+        }
+      ]
+    },
+    {
+      "direction": "tyz->vi",
+      "label": "Tày → Việt",
+      "sentences": 2181,
+      "model": {
+        "chrf": 28.76,
+        "bleu": 17.41
+      },
+      "copy_baseline": {
+        "chrf": 9.89,
+        "bleu": 2.73
+      },
+      "by_length": {
+        "1-7w": {
+          "sentences": 1962,
+          "chrf": 23.34,
+          "bleu": 12.66,
+          "copy_chrf": 6.95
+        },
+        "8-15w": {
+          "sentences": 197,
+          "chrf": 42.62,
+          "bleu": 28.39,
+          "copy_chrf": 16.63
+        },
+        "16+w": {
+          "sentences": 22,
+          "chrf": 31.63,
+          "bleu": 12.26,
+          "copy_chrf": 15.26
+        }
+      },
+      "length_ratio": 0.926,
+      "repetition_rate": 0.0,
+      "seconds": 77.6,
+      "samples": [
+        {
+          "source": "Hết fiệc ác",
+          "reference": "làm việc khoẻ",
+          "output": "làm việc xấu"
+        },
+        {
+          "source": "slấc ác",
+          "reference": "giặc độc ác",
+          "output": "ác tính"
+        },
+        {
+          "source": "ái chin mác rèo năm mạy",
+          "reference": "Muốn ăn quả thì phải trồng cây",
+          "output": "muốn ăn quả phải trồng cây"
+        },
+        {
+          "source": "ạm",
+          "reference": "nện",
+          "output": "ốm"
+        },
+        {
+          "source": "ạm hẩu kỉ bat mạy",
+          "reference": "nện cho mấy gậy",
+          "output": "ốm cho bao nhiêu quả cây"
+        }
+      ]
+    },
+    {
+      "direction": "vi->rad",
+      "label": "Việt → Ê Đê",
+      "sentences": 993,
+      "model": {
+        "chrf": 46.82,
+        "bleu": 27.11
+      },
+      "copy_baseline": {
+        "chrf": 8.24,
+        "bleu": 0.61
+      },
+      "by_length": {
+        "1-7w": {
+          "sentences": 468,
+          "chrf": 63.38,
+          "bleu": 68.95,
+          "copy_chrf": 6.92
+        },
+        "8-15w": {
+          "sentences": 160,
+          "chrf": 58.76,
+          "bleu": 41.58,
+          "copy_chrf": 8.63
+        },
+        "16+w": {
+          "sentences": 365,
+          "chrf": 43.48,
+          "bleu": 21.47,
+          "copy_chrf": 8.34
+        }
+      },
+      "length_ratio": 0.958,
+      "repetition_rate": 0.003,
+      "seconds": 271.3,
+      "samples": [
+        {
+          "source": "Cám ơn nhiều lắm.",
+          "reference": "Lač jăk lu sonăk.",
+          "output": "Akâo jăk snăk."
+        },
+        {
+          "source": "Chúng ta phải đoàn kết để ăn những quả táo rất ngon mà Chúa Giê-xu ban phước.",
+          "reference": "Brei drei bi mguô̆p čiăng ƀơ̆ng boh taŏ jăk êdi Khua Yang Jesus bi mni.",
+          "output": "Brei drei bi mguô̆p čiăng ƀơ̆ng boh taŏ jăk snăk Khua Yang Jesus bi mni."
+        },
+        {
+          "source": "Chúng kêu cứu:\"Xin chỉ bảo, xin quyết định,Giữa ban trưa, xin phủ bóng che chúng tôi như ban đêm;Xin che giấu những người bị đuổi,Và đừng tố giác những kẻ trốn tránh!",
+          "reference": "Bi kčĕ brei, ngă klei kpă.Ti yang hruê dơ̆ng brei êyui ih jing msĕ si êjai mlam;mdăp hĕ phung arăng suôt,đăm lhiăr ôh kơ pô đuĕ.",
+          "output": "Diñu lač kơ klei bi mtlaih,\"Brei ih mtă leh anăn mtă kơ hmei hlăm hruê mlam;mơ̆ng bĕ hmei msĕ si mmông mlam.Mơ̆n bĕ kơ phung ênguôt,leh anăn amâo srăng lŏ hưn kơ diñu ôh."
+        },
+        {
+          "source": "Vua A-bi-mê-léc đem chiên, bò, tôi trai tớ gái tặng Áp-ra-ham, và giao trả Sa-ra, vợ ông lại cho ông.",
+          "reference": "Y-Abimêlek mă lu biăp êmô, phung dĭng buăl êkei leh anăn phung dĭng buăl mniê, leh anăn brei digơ̆ kơ Y-Abraham, leh anăn bi wĭt mô̆ ñu H'Sara.",
+          "output": "Mtao Y-Abimêlek mă mnơ̆ng biăp, mnga leh anăn anak êkei phung dĭng buăl ñu kơ Y-Abraham. Ñu brei Y-Sara mniê ñu leh kơ ñu."
+        },
+        {
+          "source": "Dù vậy, chính nó đã bị lưu đày,Và bị cầm tù;Con cái nó cũng đã bị nghiền nátNơi đầu đường xó chợ.Những người quyền quý bị đem ra bắt thăm,Các quan chức lớn đều bị mang xiềng.",
+          "reference": "Ƀiădah arăng mđuĕ ba ñu leh,ñu nao jing mnă leh;phung anak điêt ñu arăng juă dlăr đơ điêtti kang jih jang êlan dơ̆ng;arăng mđăo čiăng mâo phung mnuih ñu mpŭ,leh anăn jih jang phung êkei prŏng ñu arăng kă leh hŏng klei săng đai.",
+          "output": "Ƀiădah gơ̆ jing sa čô mnuih,leh anăn phung anak êkei ñu jing mnơ̆ng diñu.Gơ̆ lŏ bi rai ti ƀăng êlan sang čơ.Diñu mă phung khua prŏng,diñu mă jih jang phung dĭng buăl."
+        }
+      ]
+    },
+    {
+      "direction": "vi->tyz",
+      "label": "Việt → Tày",
+      "sentences": 2181,
+      "model": {
+        "chrf": 30.31,
+        "bleu": 16.41
+      },
+      "copy_baseline": {
+        "chrf": 10.51,
+        "bleu": 2.67
+      },
+      "by_length": {
+        "1-7w": {
+          "sentences": 1912,
+          "chrf": 25.91,
+          "bleu": 13.08,
+          "copy_chrf": 7.12
+        },
+        "8-15w": {
+          "sentences": 246,
+          "chrf": 40.09,
+          "bleu": 23.26,
+          "copy_chrf": 16.56
+        },
+        "16+w": {
+          "sentences": 23,
+          "chrf": 27.8,
+          "bleu": 7.53,
+          "copy_chrf": 15.1
+        }
+      },
+      "length_ratio": 1.011,
+      "repetition_rate": 0.0,
+      "seconds": 102.0,
+      "samples": [
+        {
+          "source": "làm việc khoẻ",
+          "reference": "Hết fiệc ác",
+          "output": "Hết fiệc Chăn"
+        },
+        {
+          "source": "giặc độc ác",
+          "reference": "slấc ác",
+          "output": "Khẻo rại"
+        },
+        {
+          "source": "Muốn ăn quả thì phải trồng cây",
+          "reference": "ái chin mác rèo năm mạy",
+          "output": "Ái chin mác le pải tan mạy"
+        },
+        {
+          "source": "nện",
+          "reference": "ạm",
+          "output": "Nả"
+        },
+        {
+          "source": "nện cho mấy gậy",
+          "reference": "ạm hẩu kỉ bat mạy",
+          "output": "Nả hẩư kỉ khẻo"
+        }
+      ]
+    }
+  ]
+}

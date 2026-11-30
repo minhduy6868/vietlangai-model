@@ -19,6 +19,9 @@ BASE_TAGS = {
     "khm": "khm_Khmr",
     "zho": "zho_Hans",
     "lao": "lao_Laoo",
+    "tha": "tha_Thai",
+    "yue": "yue_Hant",
+    "shn": "shn_Mymr",
 }
 NEW_TAGS = {
     "tyz": "tyz_Latn",
@@ -139,16 +142,7 @@ class NllbEngine:
         self._lock = threading.Lock()
 
     def pairs(self) -> set[tuple[str, str]]:
-        pairs = {
-            ("vi", "en"),
-            ("en", "vi"),
-            ("vi", "khm"),
-            ("khm", "vi"),
-            ("vi", "zho"),
-            ("zho", "vi"),
-            ("vi", "lao"),
-            ("lao", "vi"),
-        }
+        pairs = {(c, "vi") for c in BASE_TAGS if c != "vi"} | {("vi", c) for c in BASE_TAGS if c != "vi"}
         for code in self.languages:
             for direction in ((code, "vi"), ("vi", code)):
                 if not self.gated or self.passed(*direction):
