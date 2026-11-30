@@ -8,6 +8,13 @@ once and executes every step on TPU v5e without dynamic-shape graph recompilatio
 
 from __future__ import annotations
 
+import os
+
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_FLAX", "0")
+os.environ.setdefault("USE_TORCH", "1")
+os.environ.setdefault("TRANSFORMERS_NO_TF", "1")
+
 import argparse
 import json
 import math
