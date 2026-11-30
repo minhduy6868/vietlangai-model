@@ -193,13 +193,42 @@ UNREVIEWED_WARNING = "Bản dịch máy cho tiếng dân tộc, chưa được n
 
 class Translator:
     _REVERSE_CACHE_LIMIT = 2048
+    _FORWARD_CACHE_LIMIT = 4096
 
     def __init__(self, glossary: Glossary, neural: NeuralEngine | NllbEngine | None = None) -> None:
         self.glossary = glossary
         self.neural = neural
         self.codes = set(language_by_code())
         self._reverse_memory: OrderedDict[tuple[str, str, str], str] = OrderedDict()
+        self._forward_cache: OrderedDict[tuple[str, str, str], str] = OrderedDict()
         self._memory_lock = threading.Lock()
+
+    def _lookup_forward(self, src_lang: str, tgt_lang: str, text: str) -> str | None:
+        with self._memory_lock:
+            for key_text in (normalize(text), _strip_edge_punct(text)):
+                if not key_text:
+                    continue
+                key = (src_lang, tgt_lang, key_text)
+                hit = self._forward_cache.get(key)
+                if hit is not None:
+                    self._forward_cache.move_to_end(key)
+                    return hit
+        return None
+
+    def _remember_forward(self, src_lang: str, tgt_lang: str, src_text: str, out_text: str) -> None:
+        clean_src = src_text.strip()
+        clean_out = out_text.strip()
+        if not clean_src or not clean_out:
+            return
+        with self._memory_lock:
+            for key_text in (normalize(clean_src), _strip_edge_punct(clean_src)):
+                if not key_text:
+                    continue
+                key = (src_lang, tgt_lang, key_text)
+                self._forward_cache[key] = clean_out
+                self._forward_cache.move_to_end(key)
+            while len(self._forward_cache) > self._FORWARD_CACHE_LIMIT:
+                self._forward_cache.popitem(last=False)
 
     def _remember_roundtrip(self, src_lang: str, tgt_lang: str, src_text: str, out_text: str) -> None:
         clean_src = src_text.strip()
@@ -262,6 +291,11 @@ class Translator:
             if hit is not None:
                 current = hit
                 engine = "glossary"
+            elif (fwd := self._lookup_forward(step_source, step_target, step_input)) is not None:
+                current = fwd
+                engine = self.neural.step_name(step_source, step_target) if self.neural is not None else "cached"
+                if {step_source, step_target} & ethnic and UNREVIEWED_WARNING not in warnings:
+                    warnings.append(UNREVIEWED_WARNING)
             elif (rt := self._lookup_roundtrip(step_source, step_target, step_input)) is not None:
                 current = rt
                 engine = self.neural.step_name(step_source, step_target) if self.neural is not None else "roundtrip-verified"
@@ -270,6 +304,7 @@ class Translator:
             elif self.neural is not None and (step_source, step_target) in self.neural.pairs():
                 current = self.neural.translate(step_input, step_source, step_target)
                 engine = self.neural.step_name(step_source, step_target)
+                self._remember_forward(step_source, step_target, step_input, current)
                 self._remember_roundtrip(step_source, step_target, step_input, current)
                 if {step_source, step_target} & ethnic and UNREVIEWED_WARNING not in warnings:
                     warnings.append(UNREVIEWED_WARNING)

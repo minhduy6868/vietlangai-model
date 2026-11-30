@@ -36,7 +36,11 @@ NAMES = {
     "khm": "Khmer",
     "zho": "Hoa",
     "lao": "Lào",
+    "tha": "Thái",
+    "yue": "Quảng Đông",
+    "shn": "Shan",
     "vi": "Việt",
+    "en": "Anh",
 }
 BUCKETS = ("1-7w", "8-15w", "16+w")
 
@@ -134,9 +138,14 @@ def main() -> None:
         sources = [src for src, _ in items]
         references = [tgt for _, tgt in items]
         started = time.time()
-        hypotheses: list[str] = []
-        for i in range(0, len(sources), args.batch):
-            hypotheses.extend(engine.translate_batch(sources[i : i + args.batch], src_lang, tgt_lang))
+        order = sorted(range(len(sources)), key=lambda idx: len(sources[idx]))
+        sorted_sources = [sources[idx] for idx in order]
+        sorted_hyps: list[str] = []
+        for i in range(0, len(sorted_sources), args.batch):
+            sorted_hyps.extend(engine.translate_batch(sorted_sources[i : i + args.batch], src_lang, tgt_lang))
+        hypotheses = [""] * len(sources)
+        for idx, hyp in zip(order, sorted_hyps):
+            hypotheses[idx] = hyp
         by_length = score_by_length(sources, references, hypotheses)
         row = {
             "direction": f"{src_lang}->{tgt_lang}",

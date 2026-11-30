@@ -132,6 +132,8 @@ def main() -> None:
     parser.add_argument("--long-upsample", type=int, default=2)
     parser.add_argument("--colloquial-aug", type=float, default=0.20)
     parser.add_argument("--temp", type=float, default=2.0)
+    parser.add_argument("--max-per-lang", type=int, default=None)
+    parser.add_argument("--max-dev-samples", type=int, default=2000)
     parser.add_argument("--save-steps", type=int, default=150)
     parser.add_argument("--logging-steps", type=int, default=25)
     parser.add_argument("--workers", type=int, default=0)
@@ -158,10 +160,13 @@ def main() -> None:
         "--long-upsample", str(args.long_upsample),
         "--colloquial-aug", str(args.colloquial_aug),
         "--temp", str(args.temp),
+        "--max-dev-samples", str(args.max_dev_samples),
         "--save-steps", str(args.save_steps),
         "--logging-steps", str(args.logging_steps),
         "--workers", str(args.workers),
     ]
+    if args.max_per_lang is not None:
+        train_cmd.extend(["--max-per-lang", str(args.max_per_lang)])
     if not args.grad_checkpoint:
         train_cmd.append("--no-grad-checkpoint")
     if args.resume:

@@ -249,6 +249,39 @@ def test_import_public_dict_clean_and_dedup_leak():
     ]
 
 
+def test_forward_cache_and_cap_dev_rows():
+    from training.finetune_nllb import cap_dev_rows
+
+    calls = 0
+
+    class CountingNeural:
+        name = "counting"
+
+        def pairs(self):
+            return {("tyz", "vi"), ("vi", "tyz")}
+
+        def step_name(self, source, target):
+            return "nllb-ethnic"
+
+        def translate(self, text, source, target):
+            nonlocal calls
+            calls += 1
+            return "Đi rẫy"
+
+    tr = Translator(builtin_glossary(), CountingNeural())
+    first = tr.translate("pây rẫy", "tyz", "vi")
+    second = tr.translate("  pây rẫy! ", "tyz", "vi")
+    assert first["text"] == "Đi rẫy"
+    assert second["text"] == "Đi rẫy"
+    assert calls == 1
+
+    dev = [("tyz", "vi", f"s{i}", f"t{i}") for i in range(10)] + [("rad", "vi", f"r{i}", f"u{i}") for i in range(10)]
+    capped = cap_dev_rows(dev, limit=6, seed=13)
+    assert len(capped) == 6
+    assert sum(r[0] == "tyz" for r in capped) == 3
+    assert sum(r[0] == "rad" for r in capped) == 3
+
+
 def test_split_sentences():
     from app.nllb import split_sentences
 

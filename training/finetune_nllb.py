@@ -100,6 +100,25 @@ def cap_per_language(rows, limit: int | None, seed: int):
     return out
 
 
+def cap_dev_rows(
+    rows: list[tuple[str, str, str, str]], limit: int | None, seed: int = 13
+) -> list[tuple[str, str, str, str]]:
+    """Subsample dev rows evenly per direction so mid-training eval stays fast."""
+    if not limit or limit <= 0 or len(rows) <= limit:
+        return rows
+    rng = random.Random(seed)
+    grouped: dict[tuple[str, str], list[tuple[str, str, str, str]]] = {}
+    for row in rows:
+        grouped.setdefault((row[0], row[1]), []).append(row)
+    per_dir = max(1, limit // max(1, len(grouped)))
+    out: list[tuple[str, str, str, str]] = []
+    for key in sorted(grouped):
+        items = list(grouped[key])
+        rng.shuffle(items)
+        out.extend(items[:per_dir])
+    return out
+
+
 def upsample_long_sentences(
     rows: list[tuple[str, str, str, str]], min_words: int = 8, factor: int = 2
 ) -> list[tuple[str, str, str, str]]:
@@ -326,6 +345,7 @@ def main() -> None:
     parser.add_argument("--temp", type=float, default=2.0, help="Nhiệt độ cân bằng giữa các ngôn ngữ")
     parser.add_argument("--grad-checkpoint", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--max-per-lang", type=int, default=None)
+    parser.add_argument("--max-dev-samples", type=int, default=2000)
     parser.add_argument("--full", action="store_true", help="Fine-tune toàn bộ, cần GPU từ 16 GB")
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--allow-unknown-license", action="store_true")
@@ -359,7 +379,7 @@ def main() -> None:
     bidir_rows = both_directions(combined, dedup=False)
     colloq_rows = synthesize_colloquial_pairs(bidir_rows, ratio=args.colloquial_aug, seed=args.seed)
     train_rows = cap_per_language(bidir_rows + colloq_rows, args.max_per_lang, args.seed)
-    dev_rows = both_directions(dev_pairs)
+    dev_rows = cap_dev_rows(both_directions(dev_pairs), args.max_dev_samples, args.seed)
     languages = sorted({lang for row in train_rows for lang in row[:2]} & NEW_TAGS.keys())
     counts: dict[str, int] = {}
     for src_lang, tgt_lang, *_ in train_rows:
@@ -436,6 +456,8 @@ def main() -> None:
         learning_rate=args.lr if not args.full else min(args.lr, 5e-5),
         lr_scheduler_type="cosine",
         warmup_ratio=0.03,
+        optim="adamw_torch_fused" if cuda else "adamw_torch",
+        dataloader_pin_memory=cuda,
         per_device_train_batch_size=per_device,
         per_device_eval_batch_size=max(per_device, 8),
         gradient_accumulation_steps=args.grad_accum,

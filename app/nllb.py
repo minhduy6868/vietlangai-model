@@ -1,3 +1,4 @@
+import os
 import re
 import threading
 import unicodedata
@@ -207,11 +208,12 @@ class NllbEngine:
                 "forced_bos_token_id": forced,
                 "num_beams": self.beams,
                 "max_new_tokens": budget,
-                "length_penalty": 1.0 if input_len <= 12 else 1.05,
                 "no_repeat_ngram_size": 3,
                 "repetition_penalty": 1.1,
-                "early_stopping": self.beams > 1,
             }
+            if self.beams > 1:
+                kwargs["length_penalty"] = 1.0 if input_len <= 12 else 1.05
+                kwargs["early_stopping"] = True
             with torch.inference_mode():
                 if self._is_peft and self.step_name(source, target) == "nllb":
                     with model.disable_adapter():
@@ -229,6 +231,8 @@ class NllbEngine:
             from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
             device = "cuda" if torch.cuda.is_available() else "cpu"
+            if device == "cpu":
+                torch.set_num_threads(max(1, int(os.getenv("ML_CPU_THREADS", str(min(os.cpu_count() or 2, 4))))))
             dtype = torch.float16 if device == "cuda" else torch.float32
             tok_source = (
                 self.adapter
