@@ -283,6 +283,7 @@ def test_forward_cache_and_cap_dev_rows():
 
 
 def test_tpu_static_collate_exact_shape():
+    pytest.importorskip("torch")
     from training.finetune_nllb_tpu import static_collate
 
     batch = static_collate(
@@ -341,7 +342,7 @@ def test_langid_model_separates_languages(tmp_path: Path, monkeypatch):
 
 
 def test_training_rows_are_reviewed_split_and_bidirectional(tmp_path: Path):
-    from training.finetune_nllb import both_directions, read_pairs
+    from training.finetune_nllb import both_directions, parse_langs, read_pairs
 
     path = tmp_path / "pairs.csv"
     path.write_text(
@@ -349,12 +350,15 @@ def test_training_rows_are_reviewed_split_and_bidirectional(tmp_path: Path):
         "tyz,vi,pair_a,câu a,true,train\n"
         "tyz,vi,pair_b,câu b,false,train\n"
         "tyz,vi,pair_c,câu c,true,test\n"
+        "rad,vi,pair_d,câu d,true,train\n"
         "vi,en,xin chào,Hello,true,train\n",
         encoding="utf-8",
     )
     rows = read_pairs([path], "train")
-    assert rows == [("tyz", "vi", "pair_a", "câu a")]
-    assert both_directions(rows) == [("tyz", "vi", "pair_a", "câu a"), ("vi", "tyz", "câu a", "pair_a")]
+    assert rows == [("tyz", "vi", "pair_a", "câu a"), ("rad", "vi", "pair_d", "câu d")]
+    assert both_directions([rows[0]]) == [("tyz", "vi", "pair_a", "câu a"), ("vi", "tyz", "câu a", "pair_a")]
+    assert read_pairs([path], "train", langs=parse_langs(["tyz"])) == [("tyz", "vi", "pair_a", "câu a")]
+    assert parse_langs(None) is None
 
 
 def test_import_split_keeps_declared_test_and_filters_noise():
@@ -375,3 +379,69 @@ def test_translator_roundtrip_and_annotation_cleaning():
     formatted = f"• {fwd['text']}\n  (Đối chiếu: tôi yêu bạn quá đi)"
     bwd = translator.translate(formatted, "tyz", "vi")
     assert bwd["text"] == "tôi yêu bạn quá đi"
+
+
+def test_discover_and_route_per_language_adapters(tmp_path: Path):
+    from app.checkpoints import write_metadata
+    from app.nllb import MultiNllbEngine
+    from app.translate import discover_language_adapters
+
+    tyz_dir = tmp_path / "nllb-tyz"
+    rad_dir = tmp_path / "nllb-rad"
+    legacy_dir = tmp_path / "nllb-ethnic"
+    for d in (tyz_dir, rad_dir, legacy_dir):
+        d.mkdir()
+        (d / "adapter_config.json").write_text("{}", encoding="utf-8")
+
+    write_metadata(
+        tyz_dir,
+        {
+            "languages": ["tyz"],
+            "evaluation": {
+                "tyz->vi": {"chrf": 42.0, "copy_chrf": 10.0},
+                "vi->tyz": {"chrf": 39.0, "copy_chrf": 10.0},
+            },
+        },
+    )
+    write_metadata(
+        rad_dir,
+        {
+            "languages": ["rad"],
+            "evaluation": {
+                "rad->vi": {"chrf": 44.0, "copy_chrf": 10.0},
+                "vi->rad": {"chrf": 9.0, "copy_chrf": 10.0},
+            },
+        },
+    )
+    write_metadata(
+        legacy_dir,
+        {
+            "languages": ["tyz", "bdq"],
+            "evaluation": {
+                "tyz->vi": {"chrf": 25.0, "copy_chrf": 10.0},
+                "bdq->vi": {"chrf": 40.0, "copy_chrf": 10.0},
+            },
+        },
+    )
+
+    per_lang, fallback = discover_language_adapters(tmp_path, configured_adapter=str(legacy_dir))
+    assert per_lang == {"rad": str(rad_dir), "tyz": str(tyz_dir)}
+    assert fallback == str(legacy_dir)
+
+    engine = MultiNllbEngine("unused-base", per_lang, fallback_adapter=fallback, max_cached=1)
+    pairs = engine.pairs()
+    assert ("tyz", "vi") in pairs and ("vi", "tyz") in pairs
+    assert ("rad", "vi") in pairs and ("vi", "rad") not in pairs
+    assert ("bdq", "vi") in pairs
+    assert engine.step_name("tyz", "vi") == "nllb-tyz"
+    assert engine.step_name("rad", "vi") == "nllb-rad"
+    assert engine.step_name("bdq", "vi") == "nllb-ethnic"
+    assert engine.step_name("vi", "en") == "nllb"
+
+    # Simulate LRU eviction when switching between per-language engines with max_cached=1.
+    engine._engines["tyz"]._bundle = ("m1", "t1")
+    engine._touch("tyz", engine._engines["tyz"])
+    engine._engines["rad"]._bundle = ("m2", "t2")
+    engine._touch("rad", engine._engines["rad"])
+    assert engine._engines["tyz"]._bundle is None
+    assert engine._engines["rad"]._bundle == ("m2", "t2")

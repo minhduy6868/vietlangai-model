@@ -33,7 +33,14 @@ def catalog_path() -> Path:
 
 
 def models_dir() -> Path:
-    return Path(os.environ.get("ML_MODELS_DIR") or Path(__file__).resolve().parents[1] / "models")
+    root = Path(__file__).resolve().parents[1]
+    override = os.environ.get("ML_MODELS_DIR")
+    if override:
+        candidate = Path(override)
+        if not candidate.is_absolute() and not candidate.exists():
+            return root / candidate
+        return candidate
+    return root / "models"
 
 
 def default_nllb_base() -> str:

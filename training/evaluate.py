@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "training"))
 
-from finetune_nllb import both_directions, read_pairs
+from finetune_nllb import both_directions, parse_langs, read_pairs
 
 from app.checkpoints import read_metadata, write_metadata
 from app.paths import default_nllb_base
@@ -129,13 +129,22 @@ def main() -> None:
     parser.add_argument("--samples", type=int, default=5)
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--allow-unknown-license", action="store_true")
+    parser.add_argument(
+        "--langs",
+        nargs="+",
+        default=None,
+        help="Chỉ chấm các mã dân tộc này (vd: tyz). Mặc định: theo metadata adapter",
+    )
     args = parser.parse_args()
 
     from app.nllb import NllbEngine
 
+    langs = parse_langs(args.langs)
     engine = NllbEngine(args.base, str(args.adapter), beams=args.beams, gated=False)
     by_direction: dict[tuple[str, str], list[tuple[str, str]]] = {}
-    for src_lang, tgt_lang, src, tgt in both_directions(read_pairs(args.data, args.split, args.allow_unknown_license)):
+    for src_lang, tgt_lang, src, tgt in both_directions(
+        read_pairs(args.data, args.split, args.allow_unknown_license, langs)
+    ):
         if (src_lang, tgt_lang) in engine.pairs():
             by_direction.setdefault((src_lang, tgt_lang), []).append((src, tgt))
 

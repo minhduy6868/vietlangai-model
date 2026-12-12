@@ -40,6 +40,7 @@ from finetune_nllb import (
     has_data_rows,
     held_out_sentences,
     leaks,
+    parse_langs,
     read_pairs,
     synthesize_colloquial_pairs,
     synthesize_long_pairs,
@@ -161,12 +162,19 @@ def main() -> None:
     parser.add_argument("--temp", type=float, default=2.0)
     parser.add_argument("--max-per-lang", type=int, default=24000)
     parser.add_argument("--max-dev-samples", type=int, default=1500)
+    parser.add_argument(
+        "--langs",
+        nargs="+",
+        default=None,
+        help="Chỉ train các mã dân tộc này (vd: tyz). Mặc định: mọi ngôn ngữ trong CSV",
+    )
     parser.add_argument("--logging-steps", type=int, default=100)
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--allow-unknown-license", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
+    langs = parse_langs(args.langs)
     paths = list(args.train)
     reviewed = reviewed_pairs_path()
     if not args.no_reviewed and reviewed.is_file() and has_data_rows(reviewed):
@@ -175,9 +183,11 @@ def main() -> None:
         print(path.name, validate_pairs(path), flush=True)
 
     unknown_ok = args.allow_unknown_license
-    dev_pairs = read_pairs(paths, "dev", unknown_ok)
-    held_out = held_out_sentences(dev_pairs + read_pairs(paths, "test", unknown_ok))
-    train_pairs = list(dict.fromkeys(row for row in read_pairs(paths, "train", unknown_ok) if not leaks(row, held_out)))
+    dev_pairs = read_pairs(paths, "dev", unknown_ok, langs)
+    held_out = held_out_sentences(dev_pairs + read_pairs(paths, "test", unknown_ok, langs))
+    train_pairs = list(
+        dict.fromkeys(row for row in read_pairs(paths, "train", unknown_ok, langs) if not leaks(row, held_out))
+    )
     base_train = upsample_long_sentences(train_pairs, args.long_min_words, args.long_upsample)
     synth_train = synthesize_long_pairs(
         train_pairs,
@@ -230,7 +240,7 @@ def main() -> None:
 
     tokenizer = AutoTokenizer.from_pretrained(args.base)
     model = AutoModelForSeq2SeqLM.from_pretrained(args.base)
-    tag_ids = add_language_tags(tokenizer, model)
+    tag_ids = add_language_tags(tokenizer, model, languages)
 
     config = LoraConfig(
         r=args.rank,

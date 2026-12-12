@@ -1,7 +1,10 @@
+import contextlib
+import gc
 import os
 import re
 import threading
 import unicodedata
+from collections import OrderedDict
 from pathlib import Path
 
 from app.checkpoints import METADATA, read_metadata
@@ -49,6 +52,7 @@ __all__ = [
     "INIT_FROM",
     "METADATA",
     "NEW_TAGS",
+    "MultiNllbEngine",
     "NllbEngine",
     "group_sentences",
     "init_new_tag_embeddings",
@@ -130,10 +134,18 @@ class NllbEngine:
 
     name = "nllb"
 
-    def __init__(self, base: str, adapter: str | None = None, beams: int = 4, gated: bool = True) -> None:
+    def __init__(
+        self,
+        base: str,
+        adapter: str | None = None,
+        beams: int = 4,
+        gated: bool = True,
+        ethnic_name: str = "nllb-ethnic",
+    ) -> None:
         self.base = base
         self.adapter = adapter
         self.beams = beams
+        self.ethnic_name = ethnic_name
         meta = read_metadata(adapter or base)
         self.languages: list[str] = meta.get("languages", [])
         self.evaluation: dict = meta.get("evaluation", {})
@@ -161,7 +173,7 @@ class NllbEngine:
         return not (rep is not None and rep >= 0.25)
 
     def step_name(self, source: str, target: str) -> str:
-        return "nllb-ethnic" if source in NEW_TAGS or target in NEW_TAGS else "nllb"
+        return self.ethnic_name if source in NEW_TAGS or target in NEW_TAGS else "nllb"
 
     def translate(self, text: str, source: str, target: str) -> str:
         paragraphs = [p for p in _PARA_BREAK.split(text.strip()) if p.strip()] or [text]
@@ -209,7 +221,7 @@ class NllbEngine:
                 "num_beams": self.beams,
                 "max_new_tokens": budget,
                 "no_repeat_ngram_size": 3,
-                "repetition_penalty": 1.1,
+                "repetition_penalty": 1.15 if target in NEW_TAGS else 1.1,
             }
             if self.beams > 1:
                 kwargs["length_penalty"] = 1.0 if input_len <= 12 else 1.05
@@ -246,7 +258,7 @@ class NllbEngine:
 
                 model = AutoModelForSeq2SeqLM.from_pretrained(
                     self.base,
-                    torch_dtype=dtype,
+                    dtype=dtype,
                     low_cpu_mem_usage=True,
                 )
                 model.resize_token_embeddings(len(tokenizer), mean_resizing=False)
@@ -255,13 +267,13 @@ class NllbEngine:
             elif self.adapter and (Path(self.adapter) / "config.json").is_file():
                 model = AutoModelForSeq2SeqLM.from_pretrained(
                     self.adapter,
-                    torch_dtype=dtype,
+                    dtype=dtype,
                     low_cpu_mem_usage=True,
                 )
             else:
                 model = AutoModelForSeq2SeqLM.from_pretrained(
                     self.base,
-                    torch_dtype=dtype,
+                    dtype=dtype,
                     low_cpu_mem_usage=True,
                 )
             if device == "cuda":
@@ -271,3 +283,108 @@ class NllbEngine:
             model.eval()
             self._bundle = (model, tokenizer)
         return self._bundle
+
+    def unload(self) -> None:
+        """Release cached model weights from RAM/VRAM when switching per-language adapters."""
+        with self._lock:
+            self._bundle = None
+
+
+class MultiNllbEngine:
+    """Route each ethnic language <-> Vietnamese to its own dedicated NllbEngine adapter.
+
+    Maintains an LRU cache of loaded engines (`max_cached`) so multiple per-language
+    models (nllb-tyz, nllb-rad, ...) can be served on modest RAM/VRAM without OOM.
+    """
+
+    name = "nllb"
+
+    def __init__(
+        self,
+        base: str,
+        adapters: dict[str, str],
+        fallback_adapter: str | None = None,
+        beams: int = 4,
+        gated: bool = True,
+        max_cached: int = 1,
+    ) -> None:
+        self.base = base
+        self.beams = beams
+        self.gated = gated
+        self.max_cached = max(1, max_cached)
+        self._base_engine = NllbEngine(base, fallback_adapter, beams=beams, gated=gated)
+        self._engines: dict[str, NllbEngine] = {
+            code: NllbEngine(base, path, beams=beams, gated=gated, ethnic_name=f"nllb-{code}")
+            for code, path in sorted(adapters.items())
+            if code in NEW_TAGS
+        }
+        self._loaded: OrderedDict[str, NllbEngine] = OrderedDict()
+        self._cache_lock = threading.Lock()
+
+    def _ethnic_code(self, source: str, target: str) -> str | None:
+        for code in (source, target):
+            if code in NEW_TAGS:
+                return code
+        return None
+
+    def _engine_for(self, source: str, target: str) -> tuple[str, NllbEngine]:
+        code = self._ethnic_code(source, target)
+        if code and code in self._engines:
+            return code, self._engines[code]
+        # Reuse any already-loaded PEFT engine for base-only pairs (e.g. vi <-> en)
+        # via disable_adapter() instead of loading a duplicate 600M base model.
+        if code is None:
+            with self._cache_lock:
+                for key, eng in reversed(self._loaded.items()):
+                    if eng._bundle is not None and (eng._is_peft or not eng.adapter):
+                        return key, eng
+        return "_base", self._base_engine
+
+    def _touch(self, key: str, engine: NllbEngine) -> None:
+        with self._cache_lock:
+            if key in self._loaded:
+                self._loaded.move_to_end(key)
+                return
+            while len(self._loaded) >= self.max_cached:
+                _, evicted = self._loaded.popitem(last=False)
+                evicted.unload()
+                gc.collect()
+                with contextlib.suppress(ImportError, RuntimeError):
+                    import torch
+
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+            self._loaded[key] = engine
+
+    def pairs(self) -> set[tuple[str, str]]:
+        pairs = set(self._base_engine.pairs())
+        for code, engine in self._engines.items():
+            # Per-language dedicated engine overrides any legacy fallback entry for `code`.
+            pairs.discard((code, "vi"))
+            pairs.discard(("vi", code))
+            for direction in ((code, "vi"), ("vi", code)):
+                if not self.gated or engine.passed(*direction):
+                    pairs.add(direction)
+        return pairs
+
+    def passed(self, source: str, target: str) -> bool:
+        _, engine = self._engine_for(source, target)
+        return engine.passed(source, target)
+
+    def step_name(self, source: str, target: str) -> str:
+        _, engine = self._engine_for(source, target)
+        return engine.step_name(source, target)
+
+    def translate(self, text: str, source: str, target: str) -> str:
+        key, engine = self._engine_for(source, target)
+        self._touch(key, engine)
+        return engine.translate(text, source, target)
+
+    def translate_batch(self, texts: list[str], source: str, target: str) -> list[str]:
+        key, engine = self._engine_for(source, target)
+        self._touch(key, engine)
+        return engine.translate_batch(texts, source, target)
+
+    def _load(self):
+        self._touch("_base", self._base_engine)
+        return self._base_engine._load()

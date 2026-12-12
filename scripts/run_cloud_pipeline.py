@@ -137,12 +137,15 @@ def main() -> None:
     parser.add_argument("--save-steps", type=int, default=150)
     parser.add_argument("--logging-steps", type=int, default=25)
     parser.add_argument("--workers", type=int, default=0)
-    parser.add_argument("--grad-checkpoint", action=argparse.BooleanOptionalAction, default=False)
+    parser.add_argument("--grad-checkpoint", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--eval-beams", type=int, default=4)
     parser.add_argument("--eval-batch", type=int, default=32)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--allow-unknown-license", action="store_true")
+    parser.add_argument("--langs", nargs="+", default=None, help="Chỉ train và chấm các mã dân tộc này (vd: tyz)")
+    parser.add_argument("--checkpoint-dir", type=Path, default=None, help="Thư mục tạm lưu checkpoint")
+    parser.add_argument("--patience", type=int, default=2, help="Early stopping patience")
     args = parser.parse_args()
 
     train_cmd = [
@@ -175,6 +178,12 @@ def main() -> None:
         train_cmd.append("--full")
     if args.allow_unknown_license:
         train_cmd.append("--allow-unknown-license")
+    if args.langs:
+        train_cmd.extend(["--langs", *args.langs])
+    if args.checkpoint_dir is not None:
+        train_cmd.extend(["--checkpoint-dir", str(args.checkpoint_dir)])
+    if args.patience is not None:
+        train_cmd.extend(["--patience", str(args.patience)])
 
     print("=== [1/4] TRAIN ===", flush=True)
     run_streamed(train_cmd)
@@ -190,6 +199,8 @@ def main() -> None:
     ]
     if args.allow_unknown_license:
         eval_cmd.append("--allow-unknown-license")
+    if args.langs:
+        eval_cmd.extend(["--langs", *args.langs])
 
     print("=== [2/4] EVALUATE ===", flush=True)
     run_streamed(eval_cmd)

@@ -6,9 +6,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.catalog import ethnic_codes, language_by_code
+from app.checkpoints import read_metadata
 from app.detect import detect_language, is_cham_script
-from app.nllb import NllbEngine
-from app.paths import default_nllb_base, public_pairs_path, reviewed_pairs_path
+from app.nllb import NEW_TAGS, MultiNllbEngine, NllbEngine
+from app.paths import (
+    default_nllb_base,
+    models_dir,
+    public_pairs_path,
+    reviewed_pairs_path,
+)
 
 _PARA_BREAK = re.compile(r"\n\s*\n+")
 _EDGE_PUNCT = ".!?…,:;\"'()[]{}"
@@ -195,7 +201,7 @@ class Translator:
     _REVERSE_CACHE_LIMIT = 2048
     _FORWARD_CACHE_LIMIT = 4096
 
-    def __init__(self, glossary: Glossary, neural: NeuralEngine | NllbEngine | None = None) -> None:
+    def __init__(self, glossary: Glossary, neural: NeuralEngine | NllbEngine | MultiNllbEngine | None = None) -> None:
         self.glossary = glossary
         self.neural = neural
         self.codes = set(language_by_code())
@@ -347,6 +353,53 @@ def _adapter_ready(path: str | None) -> str | None:
     return None
 
 
+def discover_language_adapters(
+    models_root: Path,
+    configured_adapter: str | None = None,
+    configured_map: str | None = None,
+) -> tuple[dict[str, str], str | None]:
+    """Discover per-language NLLB adapters (`models/nllb-<lang>`) and optional legacy fallback."""
+    per_lang: dict[str, str] = {}
+    fallback: str | None = _adapter_ready(configured_adapter)
+
+    # 1. Explicit ML_MT_ADAPTERS="tyz=models/nllb-tyz,rad=models/nllb-rad" or folder list.
+    if configured_map:
+        for item in configured_map.split(","):
+            entry = item.strip()
+            if not entry:
+                continue
+            if "=" in entry:
+                code, raw_path = entry.split("=", 1)
+                code = code.strip().lower()
+                ready = _adapter_ready(raw_path.strip())
+                if code in NEW_TAGS and ready:
+                    per_lang[code] = ready
+            else:
+                ready = _adapter_ready(entry)
+                if ready:
+                    langs = [c for c in read_metadata(ready).get("languages", []) if c in NEW_TAGS]
+                    if len(langs) == 1:
+                        per_lang[langs[0]] = ready
+
+    # 2. Auto-discover `models/nllb-<code>` folders in ML_MODELS_DIR.
+    if models_root.is_dir():
+        for code in sorted(NEW_TAGS):
+            if code in per_lang:
+                continue
+            candidate = _adapter_ready(str(models_root / f"nllb-{code}"))
+            if candidate:
+                per_lang[code] = candidate
+
+    # 3. If ML_MT_ADAPTER itself points to a single-language adapter, register it directly.
+    if fallback:
+        langs = [c for c in read_metadata(fallback).get("languages", []) if c in NEW_TAGS]
+        if len(langs) == 1:
+            per_lang.setdefault(langs[0], fallback)
+            fallback = None
+
+    return per_lang, fallback
+
+
 def build_translator() -> Translator:
     import os
 
@@ -356,11 +409,17 @@ def build_translator() -> Translator:
         neural = NeuralEngine(os.getenv("ML_MT_MODEL") or "google/mt5-small")
     elif kind == "nllb":
         beams = max(1, int(os.getenv("ML_NLLB_BEAMS", "4")))
-        neural = NllbEngine(
-            os.getenv("ML_MT_MODEL") or default_nllb_base(),
-            _adapter_ready(os.getenv("ML_MT_ADAPTER") or None),
-            beams=beams,
+        base = os.getenv("ML_MT_MODEL") or default_nllb_base()
+        per_lang, fallback = discover_language_adapters(
+            models_dir(),
+            os.getenv("ML_MT_ADAPTER") or None,
+            os.getenv("ML_MT_ADAPTERS") or None,
         )
+        if per_lang:
+            max_cached = max(1, int(os.getenv("ML_NLLB_MAX_CACHED", "1")))
+            neural = MultiNllbEngine(base, per_lang, fallback_adapter=fallback, beams=beams, max_cached=max_cached)
+        else:
+            neural = NllbEngine(base, fallback, beams=beams)
     elif kind != "glossary":
         raise ValueError(f"Unknown ML_MT_ENGINE: {kind}")
     return Translator(load_glossary(), neural)

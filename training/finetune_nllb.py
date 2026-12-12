@@ -1,13 +1,15 @@
 """Fine-tune NLLB-200 for ethnic <-> Vietnamese with one LoRA adapter.
 
-Each ethnic language gets its own tag token, started from related NLLB
-languages (see app.nllb.INIT_FROM). Every reviewed pair is trained in both
-directions. Vietnamese <-> English is not trained: the server turns the
-adapter off for that pair.
+Prefer one adapter per ethnic language (`--langs tyz`) so pairs do not
+compete for the same LoRA capacity. Pass several codes only when you
+intentionally want a shared adapter. Each selected language gets its own
+tag token, started from related NLLB languages (see app.nllb.INIT_FROM).
+Every reviewed pair is trained in both directions. Vietnamese <-> English
+is not trained: the server turns the adapter off for that pair.
 
     python training/import_public.py
     python training/prepare_base.py
-    python training/finetune_nllb.py --epochs 3
+    python training/finetune_nllb.py --langs tyz --epochs 3
 
 Inputs are reviewed CSVs (verified=true). `data/reviewed_pairs.csv`, the
 reviewer export from the API, is added automatically so approved community
@@ -36,10 +38,27 @@ from app.textnorm import clean, colloquial_variant, to_model
 TRUE = {"1", "true", "yes"}
 
 
-def read_pairs(paths: list[Path], split: str, allow_unknown_license: bool = False) -> list[tuple[str, str, str, str]]:
+def parse_langs(raw: list[str] | None) -> set[str] | None:
+    """Normalize `--langs` codes; None means keep every ethnic language in the CSV."""
+    if not raw:
+        return None
+    langs = {code.strip().lower() for code in raw if code.strip()}
+    unknown = sorted(langs - NEW_TAGS.keys())
+    if unknown:
+        raise SystemExit(f"Ngôn ngữ không hỗ trợ: {', '.join(unknown)}. Hợp lệ: {', '.join(sorted(NEW_TAGS))}")
+    return langs
+
+
+def read_pairs(
+    paths: list[Path],
+    split: str,
+    allow_unknown_license: bool = False,
+    langs: set[str] | None = None,
+) -> list[tuple[str, str, str, str]]:
     """Return (src_lang, tgt_lang, src, tgt) for ethnic <-> vi rows in a split.
 
-    Rows without a split column count as train.
+    Rows without a split column count as train. When `langs` is set, keep only
+    pairs that touch one of those ethnic codes (still requiring Vietnamese).
     """
     rows = []
     for path in paths:
@@ -53,6 +72,8 @@ def read_pairs(paths: list[Path], split: str, allow_unknown_license: bool = Fals
                     continue
                 src_lang, tgt_lang = row["source_lang"].strip(), row["target_lang"].strip()
                 if not ({src_lang, tgt_lang} & NEW_TAGS.keys() and "vi" in {src_lang, tgt_lang}):
+                    continue
+                if langs is not None and not ({src_lang, tgt_lang} & langs):
                     continue
                 rows.append((src_lang, tgt_lang, row["source"].strip(), row["target"].strip()))
     return rows
@@ -268,8 +289,13 @@ def encode(tokenizer, rows, max_length: int) -> list[dict]:
     return features
 
 
-def add_language_tags(tokenizer, model) -> list[int]:
-    new = [tag for tag in NEW_TAGS.values() if tag not in tokenizer.get_vocab()]
+def add_language_tags(tokenizer, model, languages: list[str] | None = None) -> list[int]:
+    """Register ethnic NLLB tags; when `languages` is set, only those codes."""
+    if languages:
+        wanted = [NEW_TAGS[code] for code in languages if code in NEW_TAGS]
+    else:
+        wanted = list(NEW_TAGS.values())
+    new = [tag for tag in wanted if tag not in tokenizer.get_vocab()]
     if new:
         if hasattr(tokenizer, "additional_special_tokens"):
             tokenizer.add_special_tokens(
@@ -346,6 +372,12 @@ def main() -> None:
     parser.add_argument("--grad-checkpoint", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--max-per-lang", type=int, default=None)
     parser.add_argument("--max-dev-samples", type=int, default=2000)
+    parser.add_argument(
+        "--langs",
+        nargs="+",
+        default=None,
+        help="Chỉ train các mã dân tộc này (vd: tyz). Mặc định: mọi ngôn ngữ trong CSV",
+    )
     parser.add_argument("--full", action="store_true", help="Fine-tune toàn bộ, cần GPU từ 16 GB")
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--allow-unknown-license", action="store_true")
@@ -353,9 +385,12 @@ def main() -> None:
     parser.add_argument("--logging-steps", type=int, default=100)
     parser.add_argument("--workers", type=int, default=0, help="Số worker DataLoader (0 tránh kẹt fork khi dữ liệu đã nạp RAM)")
     parser.add_argument("--resume", action="store_true", help="Tiếp tục từ checkpoint gần nhất trong output/checkpoints nếu có")
+    parser.add_argument("--checkpoint-dir", type=Path, default=None, help="Thư mục tạm lưu checkpoint (mặc định: output/checkpoints)")
+    parser.add_argument("--patience", type=int, default=2, help="Early stopping patience theo eval_loss (0 = tắt)")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
+    langs = parse_langs(args.langs)
     paths = list(args.train)
     reviewed = reviewed_pairs_path()
     if not args.no_reviewed and reviewed.is_file() and has_data_rows(reviewed):
@@ -364,9 +399,11 @@ def main() -> None:
         print(path.name, validate_pairs(path), flush=True)
 
     unknown_ok = args.allow_unknown_license
-    dev_pairs = read_pairs(paths, "dev", unknown_ok)
-    held_out = held_out_sentences(dev_pairs + read_pairs(paths, "test", unknown_ok))
-    train_pairs = list(dict.fromkeys(row for row in read_pairs(paths, "train", unknown_ok) if not leaks(row, held_out)))
+    dev_pairs = read_pairs(paths, "dev", unknown_ok, langs)
+    held_out = held_out_sentences(dev_pairs + read_pairs(paths, "test", unknown_ok, langs))
+    train_pairs = list(
+        dict.fromkeys(row for row in read_pairs(paths, "train", unknown_ok, langs) if not leaks(row, held_out))
+    )
     base_train = upsample_long_sentences(train_pairs, args.long_min_words, args.long_upsample)
     synth_train = synthesize_long_pairs(
         train_pairs,
@@ -408,6 +445,7 @@ def main() -> None:
         AutoModelForSeq2SeqLM,
         AutoTokenizer,
         DataCollatorForSeq2Seq,
+        EarlyStoppingCallback,
         Seq2SeqTrainer,
         Seq2SeqTrainingArguments,
     )
@@ -418,7 +456,7 @@ def main() -> None:
     bf16 = cuda and torch.cuda.is_bf16_supported()
     tokenizer = AutoTokenizer.from_pretrained(args.base)
     model = AutoModelForSeq2SeqLM.from_pretrained(args.base, dtype=torch.bfloat16 if bf16 and not args.full else torch.float32)
-    tag_ids = add_language_tags(tokenizer, model)
+    tag_ids = add_language_tags(tokenizer, model, languages)
 
     if not args.full:
         from peft import LoraConfig, get_peft_model
@@ -450,16 +488,18 @@ def main() -> None:
     by_steps = args.save_steps > 0
     eval_strategy = ("steps" if by_steps else "epoch") if dev_features else "no"
     save_strategy = "steps" if by_steps else ("epoch" if dev_features else "no")
+    ckpt_dir = args.checkpoint_dir or (args.output / "checkpoints")
     training_args = Seq2SeqTrainingArguments(
-        output_dir=str(args.output / "checkpoints"),
+        output_dir=str(ckpt_dir),
         num_train_epochs=args.epochs,
         learning_rate=args.lr if not args.full else min(args.lr, 5e-5),
         lr_scheduler_type="cosine",
-        warmup_ratio=0.03,
-        optim="adamw_torch_fused" if cuda else "adamw_torch",
+        warmup_ratio=0.05 if args.full else 0.03,
+        optim="adafactor" if args.full else ("adamw_torch_fused" if cuda else "adamw_torch"),
         dataloader_pin_memory=cuda,
         per_device_train_batch_size=per_device,
-        per_device_eval_batch_size=max(per_device, 8),
+        per_device_eval_batch_size=per_device if args.full else max(per_device, 8),
+        eval_accumulation_steps=4 if args.full else None,
         gradient_accumulation_steps=args.grad_accum,
         max_grad_norm=1.0,
         weight_decay=0.01,
@@ -491,14 +531,18 @@ def main() -> None:
         batch["decoder_input_ids"] = shift_tokens_right(batch["labels"], tokenizer.pad_token_id, start_id)
         return batch
 
+    callbacks = []
+    if dev_features and args.patience > 0:
+        callbacks.append(EarlyStoppingCallback(early_stopping_patience=args.patience))
     trainer = Seq2SeqTrainer(
         model=model,
         args=training_args,
         train_dataset=train_features,
         eval_dataset=dev_features or None,
         data_collator=collate,
+        callbacks=callbacks,
     )
-    resume_ckpt = latest_checkpoint(args.output / "checkpoints") if args.resume else None
+    resume_ckpt = latest_checkpoint(ckpt_dir) if args.resume else None
     if resume_ckpt:
         print(f"Tiếp tục huấn luyện từ checkpoint: {resume_ckpt}", flush=True)
     started = time.time()
@@ -507,6 +551,11 @@ def main() -> None:
 
     args.output.mkdir(parents=True, exist_ok=True)
     if args.full:
+        import shutil
+        if ckpt_dir.is_dir():
+            shutil.rmtree(ckpt_dir, ignore_errors=True)
+        if cuda:
+            model = model.to(torch.bfloat16 if bf16 else torch.float16)
         model.save_pretrained(args.output)
     else:
         model.save_pretrained(args.output, save_embedding_layers=False)
