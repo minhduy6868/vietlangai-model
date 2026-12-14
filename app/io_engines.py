@@ -36,7 +36,7 @@ def asr_engine():
 @lru_cache
 def ocr_engine() -> EasyOcrEngine:
     if os.getenv("ML_OCR_ENGINE", "unloaded") != "easyocr":
-        raise EngineUnavailable("OCR chưa được nạp. Đặt ML_OCR_ENGINE=easyocr cho ảnh chữ Latin; chữ Chăm Akhar Thrah là mô hình riêng.")
+        raise EngineUnavailable("Tính năng nhận dạng chữ từ ảnh (OCR) trên máy chủ hiện tạm chưa sẵn sàng. Vui lòng thử lại sau hoặc nhập văn bản trực tiếp.")
     return EasyOcrEngine()
 
 
