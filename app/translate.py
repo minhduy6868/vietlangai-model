@@ -136,10 +136,10 @@ def _load_pairs_file(glossary: Glossary, path) -> None:
 
 
 def load_glossary() -> Glossary:
-    """Load builtin, DB-exported reviewed pairs, then verified public bitext."""
+    """Load builtin, verified public bitext, then highest-priority reviewed pairs."""
     glossary = builtin_glossary()
-    _load_pairs_file(glossary, reviewed_pairs_path())
     _load_pairs_file(glossary, public_pairs_path())
+    _load_pairs_file(glossary, reviewed_pairs_path())
     return glossary
 
 

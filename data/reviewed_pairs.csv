@@ -1,1 +1,73 @@
 source_lang,target_lang,source,target,verified
+rad,vi,Alum kkuh,Xin chào,true
+rad,vi,Ih suaih pral mơ̆?,Bạn khỏe không?,true
+rad,vi,Kâo suaih pral,Tôi khỏe,true
+rad,vi,Hlei anăn ih?,Bạn tên gì?,true
+rad,vi,Hlei anăn ih?,Anh/chị tên gì?,true
+rad,vi,Ti anôk sang ih?,Nhà bạn ở đâu?,true
+rad,vi,Ya bruă ih ngă?,Bạn làm nghề gì?,true
+rad,vi,Hlei mtô ih hriăm klei Êđê?,Ai dạy bạn học tiếng Ê Đê?,true
+rad,vi,Ih čih klei hriăm leh ka?,Bạn viết bài học xong chưa?,true
+rad,vi,Kâo huă êsei leh,Tôi đã ăn cơm rồi,true
+rad,vi,Kâo êpa êa,Tôi khát nước,true
+rad,vi,Kâo êpa tian,Tôi đói bụng,true
+tyz,vi,Pì tên la lăng?,Bạn tên là gì?,true
+tyz,vi,Pì dú chang nẩy?,Bạn ở đâu?,true
+tyz,vi,Mầư dú ti hâư?,Bạn ở đâu?,true
+tyz,vi,"Cẩu ỉn lẫư, bưa kin nữa.","Tôi no rồi, không ăn nữa đâu.",true
+tyz,vi,"Khỏi xúm lẹo, bấu chin them nau.","Tôi no rồi, không ăn nữa đâu.",true
+tyz,vi,Ăn nẩy đặm pấn lăng?,Cái này giá bao nhiêu tiền?,true
+tyz,vi,Nẩy đảy kỉ lai chèn?,Cái này giá bao nhiêu tiền?,true
+tyz,vi,Cẩu sừ ăn nẩy.,Tôi mua cái này.,true
+tyz,vi,Khỏi dự cái nẩy.,Tôi mua cái này.,true
+tyz,vi,Khảm ơn pì lai!,Cảm ơn bạn nhiều nhé!,true
+tyz,vi,Bầu pên nhằn.,Không có gì đâu.,true
+tyz,vi,Bấu mì lăng au.,Không có gì đâu.,true
+tyz,vi,Khảm lổi pì.,Xin lỗi bạn.,true
+tyz,vi,Xin lỗi mầư.,Xin lỗi bạn.,true
+cjm,vi,Salam sa-ai.,Chào anh.,true
+cjm,vi,Salam adei.,Chào em.,true
+cjm,vi,Adei kajap karo halei?,Em khỏe không?,true
+cjm,vi,Adei kajap karo min.,Em khỏe.,true
+cjm,vi,"Daok sa-ai, sa-ai kajap karo halei?","Còn anh, anh có khỏe không?",true
+cjm,vi,Sa-ai jang kajap karo min.,Anh cũng khỏe.,true
+cjm,vi,Adei angan hagait?,Em tên gì?,true
+cjm,vi,Sa-ai mai lam halei?,Anh đến từ đâu?,true
+cjm,vi,Dahlak thauduk.,Tôi hiểu rồi.,true
+cjm,vi,Dahlak thau paje.,Tôi hiểu rồi.,true
+cjm,vi,Dahlak kajap karo min.,Tôi khỏe.,true
+bdq,vi,Kơkuh,Xin chào,true
+bdq,vi,Bơnê kơ ih,Cảm ơn bạn,true
+bdq,vi,Bơnê lơ kơ ih,Cảm ơn bạn rất nhiều,true
+bdq,vi,Măt ih bu?,Tên bạn là gì?,true
+bdq,vi,Sa kiơ?,Ăn gì?,true
+bdq,vi,Yor kiơ?,Tại sao?,true
+bdq,vi,Ĩnh nao sa por,Tôi đi ăn cơm,true
+bdq,vi,Inh năm sa por,Tôi đi ăn cơm,true
+bdq,vi,Inh năm choh jang,Tôi đi làm rẫy,true
+bdq,vi,Ih sa por hơlơ?,Bạn ăn cơm chưa?,true
+bdq,vi,Ih et đak?,Bạn uống nước không?,true
+jra,vi,Kơkuh,Xin chào,true
+jra,vi,Bơni kơ ih,Cảm ơn bạn,true
+jra,vi,Ih dŏ hiam mơh?,Bạn khỏe không?,true
+jra,vi,Ih dŏ hiam mơh?,Bạn có khỏe không?,true
+jra,vi,Kâo dŏ hiam,Tôi khỏe,true
+jra,vi,Ih anom hơdơm?,Bạn tên gì?,true
+jra,vi,Ih khăp hơ?,Bạn thích không?,true
+jra,vi,Kâo khăp.,Tôi thích.,true
+jra,vi,Kâo ƀu thâo ôh.,Tôi không biết.,true
+jra,vi,Kâo nao pơ sang.,Tôi đi về nhà.,true
+jra,vi,Ih nao tơ pă?,Bạn đi đâu thế?,true
+mtq,vi,Mạy ti nả?,Bạn đi đâu?,true
+mtq,vi,Măng đi mô nớ?,Bạn đi đâu thế?,true
+mtq,vi,Tàn ti no?,Bạn đi đâu thế?,true
+mtq,vi,"Hô khẻ, tạ ơn măng.","Tôi khỏe, cảm ơn bạn.",true
+mtq,vi,"Ho khỏe, cảm ơn da.","Tôi khỏe, cảm ơn bạn.",true
+mtq,vi,Măng ăn cơm chưa?,Bạn đã ăn cơm chưa?,true
+mtq,vi,Da tà ăn cơm chưa?,Bạn đã ăn cơm chưa?,true
+mtq,vi,Nhà măng ở mô?,Nhà bạn ở đâu?,true
+mtq,vi,Nhà da ở no?,Nhà bạn ở đâu?,true
+mtq,vi,Hô đi chợ về.,Tôi đi chợ về.,true
+mtq,vi,Ho ti chỡ wềl.,Tôi đi chợ về.,true
+mtq,vi,Đắt lắk!,Đắt quá!,true
+mtq,vi,Ăn cờm,Ăn cơm,true
